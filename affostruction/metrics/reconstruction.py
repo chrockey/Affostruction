@@ -59,9 +59,9 @@ def chamfer_distance_and_fscore(
     threshold: float = 0.05,
     device: Optional[str] = None,
 ) -> Tuple[float, float]:
-    """Chamfer distance (sum of both directional means) and F-score at `threshold`."""
-    d_pred_gt = nearest_neighbour_distances(pred_points, gt_points, device).sqrt()
-    d_gt_pred = nearest_neighbour_distances(gt_points, pred_points, device).sqrt()
+    """Sum of mean Euclidean distances in both directions and F-score at `threshold`."""
+    d_pred_gt = nearest_neighbour_distances(pred_points, gt_points, device)
+    d_gt_pred = nearest_neighbour_distances(gt_points, pred_points, device)
     chamfer = d_pred_gt.mean().item() + d_gt_pred.mean().item()
     precision = (d_pred_gt < threshold).float().mean().item()
     recall = (d_gt_pred < threshold).float().mean().item()
