@@ -332,7 +332,7 @@ def _roc_auc(preds: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
     Returns:
         AUC score as scalar tensor
     """
-    sorted_indices = torch.argsort(preds, descending=True)
+    sorted_preds, sorted_indices = torch.sort(preds, descending=True)
     sorted_targets = targets[sorted_indices]
 
     n_pos = sorted_targets.sum()
@@ -341,8 +341,12 @@ def _roc_auc(preds: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
     if n_pos == 0 or n_neg == 0:
         return torch.tensor(0.5, device=preds.device)
 
-    tp = torch.cumsum(sorted_targets, dim=0)
-    fp = torch.cumsum(1 - sorted_targets, dim=0)
+    # All equal scores cross the decision threshold together. Keep only
+    # the cumulative counts at the end of each tie group before integrating.
+    group_ends = torch.ones_like(sorted_preds, dtype=torch.bool)
+    group_ends[:-1] = sorted_preds[:-1] != sorted_preds[1:]
+    tp = torch.cumsum(sorted_targets, dim=0)[group_ends]
+    fp = torch.cumsum(1 - sorted_targets, dim=0)[group_ends]
 
     tp = torch.cat([torch.zeros(1, device=tp.device), tp])
     fp = torch.cat([torch.zeros(1, device=fp.device), fp])
